@@ -1,0 +1,6 @@
+@EmergencyAlertAPI_HostAddress = http://localhost:5211
+
+GET {{EmergencyAlertAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
