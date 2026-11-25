@@ -2,11 +2,11 @@
 
 public class EmergencyAlert
 {
-    public int id { get; set; }
+    public int Id { get; set; }
     
     public int UserId { get; set; }
 
-    public string Description { get; set; }
+    public string Description { get; set; } = string.Empty;
 
     public string Severity { get; set; } = "Medium";
     
