@@ -15,4 +15,7 @@ public class EmergencyAlert
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public User User { get; set; } = null;
+    
+    public ICollection<NotificationLog> NotificationLogs { get; set; }
+        = new List<NotificationLog>();
 }
