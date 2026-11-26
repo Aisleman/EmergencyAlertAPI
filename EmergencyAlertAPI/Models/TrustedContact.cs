@@ -13,4 +13,7 @@ public class TrustedContact
     public string Email { get; set; }
     
     public User User { get; set; } = null!;
+    
+    public ICollection<NotificationLog> NotificationLogs { get; set; }
+        = new List<NotificationLog>();
 }
