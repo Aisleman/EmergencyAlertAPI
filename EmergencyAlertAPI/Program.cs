@@ -1,10 +1,14 @@
+using EmergencyAlertAPI.Models;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var connectionString = builder.Configuration.GetConnectionString("EmergencyAlerts") ?? "Data Source=EmergencyAlerts.db";
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddSqlite<EmergencyAlertContext>(connectionString);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
