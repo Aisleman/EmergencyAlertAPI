@@ -16,4 +16,10 @@
         <PackageReference Include="Scalar.AspNetCore" Version="3.0.0" />
     </ItemGroup>
 
+    <ItemGroup>
+      <None Update="EmergencyAlerts.db">
+        <DependentUpon>EmergencyAlertAPI.http</DependentUpon>
+      </None>
+    </ItemGroup>
+
 </Project>
