@@ -13,4 +13,15 @@ public class EmergencyAlertContext (DbContextOptions<EmergencyAlertContext> opti
     public DbSet<AlertConfiguration> AlertConfigurations { get; set; } = null!;
     
     public DbSet<NotificationLog> NotificationLogs { get; set; } = null!;
+    
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+    
+        modelBuilder.Entity<User>()
+            .HasOne(u => u.AlertConfiguration)
+            .WithOne(ac => ac.User)
+            .HasForeignKey<AlertConfiguration>(ac => ac.UserId);
+    }
 }
+
