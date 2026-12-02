@@ -1,4 +1,4 @@
-﻿namespace EmergencyAlertAPI.DTOs;
+﻿namespace EmergencyAlertAPI.DTOs.EmergencyAlert;
 
 public class EmergencyAlertResponseDto
 {
