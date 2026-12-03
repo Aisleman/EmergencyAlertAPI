@@ -86,7 +86,36 @@ public class EmergencyAlertsController : ControllerBase
 
         _context.EmergencyAlerts.Add(alert);
         await _context.SaveChangesAsync();
+        
+        var configuration = await _context.AlertConfigurations
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.UserId == userId.Value);
 
+        // Notifications are enabled by default if no configuration exists.
+        if (configuration?.NotificationsEnabled != false)
+        {
+            var contacts = await _context.TrustedContacts
+                .AsNoTracking()
+                .Where(c => c.UserId == userId.Value)
+                .ToListAsync();
+
+            foreach (var contact in contacts)
+            {
+                var log = new NotificationLog
+                {
+                    EmergencyAlertId = alert.Id,
+                    TrustedContactId = contact.Id,
+                    Status = "Simulated",
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.NotificationLogs.Add(log);
+            }
+
+            await _context.SaveChangesAsync();
+        }
+        
+        
         return CreatedAtAction(
             nameof(GetAlert),
             new { id = alert.Id },
