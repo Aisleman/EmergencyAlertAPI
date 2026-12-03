@@ -13,13 +13,16 @@ public class AuthController : ControllerBase
 {
     private readonly EmergencyAlertContext _context;
     private readonly PasswordService _passwordService;
+    private readonly JwtTokenService _jwtTokenService;
     
     public AuthController(
         EmergencyAlertContext context,
-        PasswordService passwordService)
+        PasswordService passwordService,
+        JwtTokenService jwtTokenService)
     {
         _context = context;
         _passwordService = passwordService;
+        _jwtTokenService = jwtTokenService;
     }
 
     [HttpPost("register")]
@@ -88,7 +91,11 @@ public class AuthController : ControllerBase
             Email = user.Email
         };
 
-        return Ok(response);
+        return Ok(new
+        {
+            Token = _jwtTokenService.GenerateToken(user),
+            User = response
+        });
     }
 
 }
