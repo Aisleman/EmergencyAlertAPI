@@ -4,6 +4,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EmergencyAlertAPI", "Emerge
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EmergencyAlertAPI.Tests", "EmergencyAlertAPI.Tests\EmergencyAlertAPI.Tests.csproj", "{CB09654C-3D43-458F-BA04-B5A307F7A311}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EmergencyAlertAPI.Web", "EmergencyAlertAPI.Web\EmergencyAlertAPI.Web.csproj", "{05C00706-6720-4D7B-931D-88F5C7004B16}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +20,9 @@ Global
 		{CB09654C-3D43-458F-BA04-B5A307F7A311}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CB09654C-3D43-458F-BA04-B5A307F7A311}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CB09654C-3D43-458F-BA04-B5A307F7A311}.Release|Any CPU.Build.0 = Release|Any CPU
+		{05C00706-6720-4D7B-931D-88F5C7004B16}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{05C00706-6720-4D7B-931D-88F5C7004B16}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{05C00706-6720-4D7B-931D-88F5C7004B16}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{05C00706-6720-4D7B-931D-88F5C7004B16}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
