@@ -218,5 +218,6 @@ Additional tutorials or third-party resources actually used during development s
 
 ## Author
 
-David Moses-Ailemen
+David Moses-Ailemen Ibukunoluwa
+
 Dundalk Institute of Technology
