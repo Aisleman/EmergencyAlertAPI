@@ -1,7 +1,71 @@
-﻿@page "/"
+﻿
+@page "/dashboard"
+@rendermode InteractiveServer
 
-<PageTitle>Home</PageTitle>
+@using EmergencyAlertAPI.Web.Services
+@inject AuthSession AuthSession
+@inject NavigationManager Navigation
 
-<h1>Hello, world!</h1>
+<PageTitle>Dashboard | EmergencyAlert</PageTitle>
 
-Welcome to your new app.
+<div class="container py-4">
+    <h2 class="fw-bold">Dashboard</h2>
+
+    <p class="text-muted mb-4">
+        Welcome to your Emergency Alert Management dashboard.
+    </p>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5>Emergency Alerts</h5>
+                    <p class="text-muted">
+                        Create and manage emergency alerts.
+                    </p>
+                    <a href="/alerts" class="btn btn-primary">
+                        Manage Alerts
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5>Trusted Contacts</h5>
+                    <p class="text-muted">
+                        Manage your trusted contacts.
+                    </p>
+                    <a href="/contacts" class="btn btn-primary">
+                        View Contacts
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5>Alert Settings</h5>
+                    <p class="text-muted">
+                        Configure your alert preferences.
+                    </p>
+                    <a href="/settings" class="btn btn-primary">
+                        Open Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (!AuthSession.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+}
