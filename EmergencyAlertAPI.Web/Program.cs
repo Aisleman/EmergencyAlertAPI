@@ -10,11 +10,12 @@ builder.Services.AddRazorComponents()
 // Register HTTP client for the Emergency Alert API
 builder.Services.AddHttpClient("EmergencyAlertAPI", client =>
 {
-    client.BaseAddress = new Uri("http://localhost:5211/");
+    client.BaseAddress = new Uri("https://emergencyalertapi-production.up.railway.app/");
 });
 
 builder.Services.AddScoped<AuthSession>();
 builder.Services.AddScoped<EmergencyApiClient>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
