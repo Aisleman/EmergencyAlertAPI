@@ -14,6 +14,7 @@ builder.Services.AddHttpClient("EmergencyAlertAPI", client =>
 });
 
 builder.Services.AddScoped<AuthSession>();
+builder.Services.AddScoped<EmergencyApiClient>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline

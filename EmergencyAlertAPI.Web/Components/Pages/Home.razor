@@ -1,71 +1,148 @@
 ﻿
 @page "/dashboard"
-@rendermode InteractiveServer
-
 @using EmergencyAlertAPI.Web.Services
-@inject AuthSession AuthSession
+@inject EmergencyApiClient Api
+@inject AuthSession Session
 @inject NavigationManager Navigation
 
 <PageTitle>Dashboard | EmergencyAlert</PageTitle>
 
 <div class="container py-4">
     <h2 class="fw-bold">Dashboard</h2>
-
-    <p class="text-muted mb-4">
-        Welcome to your Emergency Alert Management dashboard.
+    <p class="text-muted">
+        Welcome, @Session.Name. Manage your emergency alerts.
     </p>
 
-    <div class="row g-3">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <h5>Emergency Alerts</h5>
-                    <p class="text-muted">
-                        Create and manage emergency alerts.
-                    </p>
-                    <a href="/alerts" class="btn btn-primary">
+    @if (loading)
+    {
+        <p>Loading dashboard...</p>
+    }
+    else if (error != null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    else
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-1">Total Alerts</p>
+                        <h2>@alerts.Count</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-1">Active Alerts</p>
+                        <h2>@alerts.Count(a => a.Status.Equals(
+                            "Active", StringComparison.OrdinalIgnoreCase))</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-1">Trusted Contacts</p>
+                        <h2>@contacts.Count</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Recent Alerts</h5>
+                    <a href="/alerts" class="btn btn-primary btn-sm">
                         Manage Alerts
                     </a>
                 </div>
-            </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <h5>Trusted Contacts</h5>
-                    <p class="text-muted">
-                        Manage your trusted contacts.
-                    </p>
-                    <a href="/contacts" class="btn btn-primary">
-                        View Contacts
-                    </a>
-                </div>
+                @if (alerts.Count == 0)
+                {
+                    <p class="text-muted">No alerts created yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var alert in alerts
+                                .OrderByDescending(a => a.CreatedAt)
+                                .Take(5))
+                            {
+                                <tr>
+                                    <td>@alert.Description</td>
+                                    <td>@alert.Severity</td>
+                                    <td>@alert.Status</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div>
         </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <h5>Alert Settings</h5>
-                    <p class="text-muted">
-                        Configure your alert preferences.
-                    </p>
-                    <a href="/settings" class="btn btn-primary">
-                        Open Settings
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
+    }
 </div>
 
 @code {
-    protected override void OnInitialized()
+    private List<AlertItem> alerts = new();
+    private List<ContactItem> contacts = new();
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!AuthSession.IsLoggedIn)
+        if (!firstRender) return;
+
+        if (!Session.IsLoggedIn)
         {
             Navigation.NavigateTo("/login");
+            return;
         }
+
+        try
+        {
+            alerts = await Api.GetAsync<List<AlertItem>>(
+                "api/EmergencyAlerts") ?? new();
+
+            contacts = await Api.GetAsync<List<ContactItem>>(
+                "api/TrustedContact") ?? new();
+        }
+        catch (Exception ex)
+        {
+            error = "Could not load dashboard: " + ex.Message;
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private class AlertItem
+    {
+        public int Id { get; set; }
+        public string Description { get; set; } = "";
+        public string Severity { get; set; } = "";
+        public string Status { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+    }
+
+    private class ContactItem
+    {
+        public int Id { get; set; }
     }
 }
