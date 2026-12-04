@@ -1,3 +1,4 @@
+
 using EmergencyAlertAPI.Models;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -18,7 +19,7 @@ builder.Services.AddScoped<PasswordService>();
 builder.Services.AddOpenApi();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
-             ?? throw new InvalidOperationException("JWT key is missing.");
+            ?? throw new InvalidOperationException("JWT key is missing.");
 
 builder.Services.AddScoped<JwtTokenService>();
 
@@ -56,5 +57,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider
+        .GetRequiredService<EmergencyAlertContext>();
+
+    await db.Database.MigrateAsync();
+}
 
 app.Run();
