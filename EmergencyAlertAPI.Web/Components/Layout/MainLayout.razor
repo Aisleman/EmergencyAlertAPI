@@ -1,23 +1,40 @@
 ﻿@inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu/>
+@{
+    var path = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/');
+
+    var isAuthPage = path.Equals("/login", StringComparison.OrdinalIgnoreCase)
+                     || path.Equals("/register", StringComparison.OrdinalIgnoreCase)
+                     || path == "";
+}
+
+@if (isAuthPage)
+{
+    @Body
+}
+else
+{
+    <div class="security-app">
+        <header class="security-header">
+            <NavMenu />
+        </header>
+
+        <main class="security-main">
+            <div class="security-container">
+                @Body
+            </div>
+        </main>
+
+        <footer class="security-footer">
+            <span>© 2026 EmergencyAlert</span>
+            <span>Emergency Alert Management System</span>
+        </footer>
     </div>
-
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+}
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
+    An unexpected error has occurred.
     <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <span class="dismiss">✕</span>
 </div>

@@ -1,0 +1,264 @@
+﻿
+@page "/contacts"
+@using EmergencyAlertAPI.Web.Services
+@inject EmergencyApiClient Api
+@inject AuthSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Trusted Contacts</PageTitle>
+
+<div class="container py-4">
+    <h2 class="fw-bold">Trusted Contacts</h2>
+    <p class="text-muted">
+        Manage the people associated with your emergency alerts.
+    </p>
+
+    @if (message != null)
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">
+            @message
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h5>@(editingId == null ? "Add Contact" : "Edit Contact")</h5>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Full Name</label>
+                    <input class="form-control" @bind="name" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Phone Number</label>
+                    <input class="form-control" type="tel"
+                           @bind="phoneNumber" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Email (optional)</label>
+                    <input class="form-control" type="email"
+                           @bind="email" />
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-primary" @onclick="Save"
+                        disabled="@saving">
+                    @(saving ? "Saving..." :
+                        editingId == null ? "Add Contact" : "Save Changes")
+                </button>
+
+                @if (editingId != null)
+                {
+                    <button class="btn btn-outline-secondary"
+                            @onclick="ResetForm">
+                        Cancel
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h5>My Trusted Contacts</h5>
+
+            @if (loading)
+            {
+                <p>Loading contacts...</p>
+            }
+            else if (contacts.Count == 0)
+            {
+                <p class="text-muted">No contacts added yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var contact in contacts)
+                        {
+                            <tr>
+                                <td>@contact.Name</td>
+                                <td>@contact.PhoneNumber</td>
+                                <td>@contact.Email</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary me-2"
+                                            @onclick="() => Edit(contact)">
+                                        Edit
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => Delete(contact.Id)">
+                                        Delete
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<ContactItem> contacts = new();
+    private string name = "";
+    private string phoneNumber = "";
+    private string email = "";
+    private int? editingId;
+    private string? message;
+    private bool isError;
+    private bool loading = true;
+    private bool saving;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        if (!Session.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        await Load();
+        StateHasChanged();
+    }
+
+    private async Task Load()
+    {
+        loading = true;
+
+        try
+        {
+            contacts = await Api.GetAsync<List<ContactItem>>(
+                "api/TrustedContact") ?? new();
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(name) ||
+            string.IsNullOrWhiteSpace(phoneNumber))
+        {
+            ShowError("Name and phone number are required.");
+            return;
+        }
+
+        saving = true;
+
+        try
+        {
+            var data = new
+            {
+                Name = name,
+                PhoneNumber = phoneNumber,
+                Email = string.IsNullOrWhiteSpace(email) ? null : email
+            };
+
+            using var response = editingId == null
+                ? await Api.SendAsync(
+                    HttpMethod.Post, "api/TrustedContact", data)
+                : await Api.SendAsync(
+                    HttpMethod.Put,
+                    $"api/TrustedContact/{editingId}", data);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ShowError(await response.Content.ReadAsStringAsync());
+                return;
+            }
+
+            ResetForm();
+            await Load();
+            ShowSuccess("Contact saved successfully.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Edit(ContactItem contact)
+    {
+        editingId = contact.Id;
+        name = contact.Name;
+        phoneNumber = contact.PhoneNumber;
+        email = contact.Email ?? "";
+        message = null;
+    }
+
+    private async Task Delete(int id)
+    {
+        try
+        {
+            using var response = await Api.SendAsync(
+                HttpMethod.Delete, $"api/TrustedContact/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ShowError(await response.Content.ReadAsStringAsync());
+                return;
+            }
+
+            await Load();
+            ShowSuccess("Contact deleted.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+    }
+
+    private void ResetForm()
+    {
+        editingId = null;
+        name = "";
+        phoneNumber = "";
+        email = "";
+    }
+
+    private void ShowError(string text)
+    {
+        message = text;
+        isError = true;
+    }
+
+    private void ShowSuccess(string text)
+    {
+        message = text;
+        isError = false;
+    }
+
+    private class ContactItem
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string PhoneNumber { get; set; } = "";
+        public string? Email { get; set; }
+    }
+}

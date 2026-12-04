@@ -1,0 +1,391 @@
+﻿
+@page "/alerts"
+@using System.Net.Http.Json
+@using EmergencyAlertAPI.Web.Services
+@inject EmergencyApiClient Api
+@inject AuthSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Emergency Alerts</PageTitle>
+
+<div class="container py-4">
+    <h2 class="fw-bold">Emergency Alerts</h2>
+    <p class="text-muted">Create and manage emergency incidents.</p>
+
+    @if (notifications.Count > 0)
+    {
+        <div class="position-fixed top-0 end-0 p-3 d-flex flex-column gap-2"
+             style="z-index: 1050; width: min(390px, 100%);">
+            @foreach (var notification in notifications)
+            {
+                <div class="alert alert-success shadow-sm mb-0"
+                     role="status" @key="notification.Id">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <strong>Notification for @notification.ContactName</strong>
+                            <p class="mb-1 mt-2">
+                                Emergency notification simulated successfully.
+                            </p>
+                            <small>No actual message was delivered.</small>
+                        </div>
+                        <button class="btn-close"
+                                aria-label="Dismiss notification"
+                                @onclick="() => DismissNotification(notification.Id)">
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">
+            @message
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h5>@(editingId == null ? "Create Alert" : "Edit Alert")</h5>
+
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <textarea class="form-control @(descriptionError != null ? "is-invalid" : "")"
+                          rows="3"
+                          maxlength="500"
+                          @bind="description"></textarea>
+
+                @if (descriptionError != null)
+                {
+                    <div class="invalid-feedback d-block">
+                        @descriptionError
+                    </div>
+                }
+
+                <small class="text-muted">
+                    Give a clear description of the emergency.
+                </small>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Severity</label>
+                    <select class="form-select" @bind="severity">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+
+                @if (editingId != null)
+                {
+                    <div class="col-md-6">
+                        <label class="form-label">Status</label>
+                        <input class="form-control" @bind="status" />
+                    </div>
+                }
+            </div>
+
+            <div class="mt-3 d-flex gap-2">
+                <button class="btn btn-primary"
+                        @onclick="Save"
+                        disabled="@saving">
+                    @(saving ? "Saving..." :
+                        editingId == null ? "Create Alert" : "Save Changes")
+                </button>
+
+                @if (editingId != null)
+                {
+                    <button class="btn btn-outline-secondary"
+                            @onclick="ResetForm">
+                        Cancel
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h5>My Alerts</h5>
+
+            @if (loading)
+            {
+                <p>Loading alerts...</p>
+            }
+            else if (alerts.Count == 0)
+            {
+                <p class="text-muted">No alerts found.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var alert in alerts)
+                            {
+                                <tr>
+                                    <td>@alert.Description</td>
+                                    <td>@alert.Severity</td>
+                                    <td>@alert.Status</td>
+                                    <td>@alert.CreatedAt.ToString("dd MMM yyyy")</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary me-2"
+                                                @onclick="() => Edit(alert)">
+                                            Edit
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                @onclick="() => Delete(alert.Id)">
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<AlertItem> alerts = new();
+    private List<NotificationItem> notifications = new();
+    private string description = "";
+    private string severity = "Medium";
+    private string status = "Active";
+    private int? editingId;
+    private string? message;
+    private string? descriptionError;
+    private bool isError;
+    private bool loading = true;
+    private bool saving;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        if (!Session.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        await Load();
+        StateHasChanged();
+    }
+
+    private async Task Load()
+    {
+        loading = true;
+
+        try
+        {
+            alerts = await Api.GetAsync<List<AlertItem>>(
+                "api/EmergencyAlerts") ?? new();
+        }
+        catch (Exception)
+        {
+            ShowError("Could not load alerts. Please try again.");
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task Save()
+    {
+        descriptionError = null;
+        message = null;
+        notifications.Clear();
+
+        if (string.IsNullOrWhiteSpace(description) ||
+            description.Trim().Length < 10)
+        {
+            descriptionError =
+                "Please provide a little more detail about the emergency.";
+            return;
+        }
+
+        if (description.Trim().Length > 500)
+        {
+            descriptionError =
+                "Your description is too long. Please shorten it.";
+            return;
+        }
+
+        saving = true;
+
+        try
+        {
+            bool creating = editingId == null;
+
+            using var response = creating
+                ? await Api.SendAsync(
+                    HttpMethod.Post,
+                    "api/EmergencyAlerts",
+                    new
+                    {
+                        Description = description.Trim(),
+                        Severity = severity
+                    })
+                : await Api.SendAsync(
+                    HttpMethod.Put,
+                    $"api/EmergencyAlerts/{editingId}",
+                    new
+                    {
+                        Description = description.Trim(),
+                        Severity = severity,
+                        Status = status
+                    });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ShowError(response.StatusCode == System.Net.HttpStatusCode.BadRequest
+                    ? "Please check the alert details and try again."
+                    : "Could not save your alert. Please try again.");
+                return;
+            }
+
+            if (creating)
+            {
+                var created = await response.Content
+                    .ReadFromJsonAsync<CreatedAlertResponse>();
+
+                ResetForm();
+
+                if (created != null)
+                {
+                    try
+                    {
+                        notifications = await Api.GetAsync<List<NotificationItem>>(
+                            $"api/NotificationLog/alert/{created.Id}") ?? new();
+
+                        ShowSuccess(notifications.Count > 0
+                            ? $"Alert created. {notifications.Count} simulated notification(s) recorded."
+                            : "Alert created. No contact notifications were generated.");
+                    }
+                    catch (Exception)
+                    {
+                        ShowSuccess(
+                            "Alert created, but notification confirmations could not be loaded.");
+                    }
+                }
+                else
+                {
+                    ShowSuccess("Alert created successfully.");
+                }
+            }
+            else
+            {
+                ResetForm();
+                ShowSuccess("Alert updated successfully.");
+            }
+
+            await Load();
+        }
+        catch (Exception)
+        {
+            ShowError("Something went wrong while saving your alert.");
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void Edit(AlertItem alert)
+    {
+        editingId = alert.Id;
+        description = alert.Description;
+        severity = alert.Severity;
+        status = alert.Status;
+        descriptionError = null;
+        message = null;
+        notifications.Clear();
+    }
+
+    private async Task Delete(int id)
+    {
+        notifications.Clear();
+
+        try
+        {
+            using var response = await Api.SendAsync(
+                HttpMethod.Delete,
+                $"api/EmergencyAlerts/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ShowError("Could not delete the alert.");
+                return;
+            }
+
+            await Load();
+            ShowSuccess("Alert deleted successfully.");
+        }
+        catch (Exception)
+        {
+            ShowError("Something went wrong while deleting the alert.");
+        }
+    }
+
+    private void DismissNotification(int id)
+    {
+        notifications.RemoveAll(n => n.Id == id);
+    }
+
+    private void ResetForm()
+    {
+        editingId = null;
+        description = "";
+        severity = "Medium";
+        status = "Active";
+        descriptionError = null;
+    }
+
+    private void ShowError(string text)
+    {
+        message = text;
+        isError = true;
+    }
+
+    private void ShowSuccess(string text)
+    {
+        message = text;
+        isError = false;
+    }
+
+    private class AlertItem
+    {
+        public int Id { get; set; }
+        public string Description { get; set; } = "";
+        public string Severity { get; set; } = "";
+        public string Status { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+    }
+
+    private class CreatedAlertResponse
+    {
+        public int Id { get; set; }
+    }
+
+    private class NotificationItem
+    {
+        public int Id { get; set; }
+        public string ContactName { get; set; } = "";
+    }
+}

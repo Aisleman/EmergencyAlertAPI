@@ -23,6 +23,10 @@ namespace EmergencyAlertAPI.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DefaultSeverity")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("NotificationsEnabled")
                         .HasColumnType("INTEGER");
 

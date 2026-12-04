@@ -1,0 +1,131 @@
+﻿
+@page "/history"
+@using EmergencyAlertAPI.Web.Services
+@inject EmergencyApiClient Api
+@inject AuthSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Notification History</PageTitle>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold">Notification History</h2>
+            <p class="text-muted">
+                View simulated notification activity.
+            </p>
+        </div>
+
+        <button class="btn btn-outline-primary"
+                @onclick="Load"
+                disabled="@loading">
+            Refresh
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            @if (loading)
+            {
+                <p>Loading notification history...</p>
+            }
+            else if (logs.Count == 0)
+            {
+                <p class="text-muted mb-0">
+                    No notification records found.
+                    Add a trusted contact, enable notifications,
+                    and create a new emergency alert.
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Log ID</th>
+                                <th>Alert ID</th>
+                                <th>Contact</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var log in logs.OrderByDescending(x => x.CreatedAt))
+                            {
+                                <tr>
+                                    <td>#@log.Id</td>
+                                    <td>@log.EmergencyAlertId</td>
+                                    <td>@log.ContactName</td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            @log.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @log.CreatedAt.ToString("dd MMM yyyy HH:mm")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<NotificationItem> logs = new();
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        if (!Session.IsLoggedIn)
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        await Load();
+        StateHasChanged();
+    }
+
+    private async Task Load()
+    {
+        loading = true;
+        error = null;
+
+        try
+        {
+            logs = await Api.GetAsync<List<NotificationItem>>(
+                "api/NotificationLog") ?? new();
+        }
+        catch (Exception ex)
+        {
+            error = "Could not load history: " + ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private class NotificationItem
+    {
+        public int Id { get; set; }
+        public int EmergencyAlertId { get; set; }
+        public int TrustedContactId { get; set; }
+        public string ContactName { get; set; } = "";
+        public string Status { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+    }
+}

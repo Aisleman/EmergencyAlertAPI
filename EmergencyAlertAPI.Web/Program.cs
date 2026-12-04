@@ -1,4 +1,5 @@
 using EmergencyAlertAPI.Web.Components;
+using EmergencyAlertAPI.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,8 @@ builder.Services.AddHttpClient("EmergencyAlertAPI", client =>
     client.BaseAddress = new Uri("http://localhost:5211/");
 });
 
+builder.Services.AddScoped<AuthSession>();
+builder.Services.AddScoped<EmergencyApiClient>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline
